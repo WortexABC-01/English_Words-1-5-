@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Словарь английского языка (Units 0-5)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 25px;
+            font-size: 32px;
+        }
+        .controls {
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        select, button, input {
+            padding: 12px 20px;
+            font-size: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            border: none;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+        .info {
+            color: #666;
+            font-size: 15px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 70vh;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        tr:hover {
+            background: #e3f2fd;
+        }
+        .unit-col {
+            color: #667eea;
+            font-weight: bold;
+            width: 80px;
+            font-size: 16px;
+        }
+        .english-col {
+            font-weight: 600;
+            color: #333;
+            width: 25%;
+        }
+        .pos-col {
+            color: #888;
+            font-style: italic;
+            width: 15%;
+            font-size: 13px;
+        }
+        .russian-col {
+            color: #555;
+            width: 40%;
+        }
+        .highlight {
+            background-color: yellow;
+            font-weight: bold;
+        }
+        @media print {
+            body {
+                background: white;
+            }
+            button {
+                display: none;
+            }
+            .controls {
+                display: none;
+            }
+        }
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Словарь английского языка (Units 0-5)</h1>
+        
+        <div class="controls">
+            <label for="unitSelect">Юнит:</label>
+            <select id="unitSelect" onchange="filterTable()">
+                <option value="all">Все юниты</option>
+                <option value="0">Unit 0</option>
+                <option value="1">Unit 1</option>
+                <option value="2">Unit 2</option>
+                <option value="3">Unit 3</option>
+                <option value="4">Unit 4</option>
+                <option value="5">Unit 5</option>
+            </select>
+            
+            <input type="text" id="searchBox" class="search-box" placeholder="🔍 Поиск по словам..." oninput="filterTable()">
+            
+            <button onclick="copyToExcel()">📋 Копировать</button>
+            <button onclick="downloadCSV()">💾 Скачать CSV</button>
+            <button onclick="window.print()">🖨️ Печать</button>
+        </div>
+        
+        <div class="info">
+            Показано слов: <strong><span id="wordCount">0</span></strong> из <strong>492</strong>
+        </div>
+
+        <div class="table-wrapper">
+            <table id="vocabTable">
+                <thead>
+                    <tr>
+                        <th>Unit</th>
+                        <th>English</th>
+                        <th>Part of Speech</th>
+                        <th>Russian / Русский</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // ВСТАВЬТЕ СЮДА ВСЕ ВАШИ СЛОВА В ТАКОМ ФОРМАТЕ:
+        const vocabularyData = [
+            { unit: 0, english: "abseiling", pos: "n", russian: "альпинизм, спуск по веревке" },
+            { unit: 0, english: "anxious", pos: "adj", russian: "тревожный, беспокойный" },
+            { unit: 0, english: "ashamed", pos: "adj", russian: "пристыженный, устыженный" },
+            { unit: 0, english: "basketball", pos: "n", russian: "баскетбол" },
+            { unit: 0, english: "beach", pos: "n", russian: "пляж" },
+            { unit: 0, english: "beach volleyball", pos: "n", russian: "пляжный волейбол" },
+            { unit: 0, english: "believe", pos: "v", russian: "верить, полагать" },
+            { unit: 0, english: "belong", pos: "v", russian: "принадлежать" },
+            { unit: 0, english: "bike", pos: "n", russian: "велосипед" },
+            { unit: 0, english: "bike ride", pos: "n", russian: "поездка на велосипеде" },
+            { unit: 0, english: "board games", pos: "n", russian: "настольные игры" },
+            { unit: 0, english: "boat", pos: "n", russian: "лодка, катер" },
+            { unit: 0, english: "boat trip", pos: "n", russian: "прогулка на лодке" },
+            { unit: 0, english: "bored", pos: "adj", russian: "скучающий" },
+            { unit: 0, english: "café", pos: "n", russian: "кафе" },
+            { unit: 0, english: "car", pos: "n", russian: "машина, автомобиль" },
+            { unit: 0, english: "cards", pos: "n", russian: "карты (игральные)" },
+            { unit: 0, english: "castle", pos: "n", russian: "замок" },
+            { unit: 0, english: "cathedral", pos: "n", russian: "собор" },
+            { unit: 0, english: "church", pos: "n", russian: "церковь" },
+            { unit: 0, english: "confused", pos: "adj", russian: "сбитый с толку, запутанный" },
+            { unit: 0, english: "cross", pos: "adj", russian: "сердитый, раздраженный, злой" },
+            { unit: 0, english: "cycling", pos: "n", russian: "езда на велосипеде" },
+            { unit: 0, english: "delighted", pos: "adj", russian: "в восторге, восхищенный" },
+            { unit: 0, english: "disappointed", pos: "adj", russian: "разочарованный" },
+            { unit: 0, english: "dishonest", pos: "adj", russian: "нечестный" },
+            { unit: 0, english: "disloyal", pos: "adj", russian: "неверный, предательский" },
+            { unit: 0, english: "disorganised", pos: "adj", russian: "неорганизованный" },
+            { unit: 0, english: "eat out", pos: "v", russian: "есть не дома, питаться вне дома" },
+            { unit: 0, english: "embarrassed", pos: "adj", russian: "смущенный" },
+            { unit: 0, english: "envious", pos: "adj", russian: "завистливый" },
+            { unit: 0, english: "excited", pos: "adj", russian: "взволнованный, возбужденный" },
+            { unit: 0, english: "excursion", pos: "n", russian: "экскурсия" },
+            { unit: 0, english: "flexible", pos: "adj", russian: "гибкий" },
+            { unit: 0, english: "forget", pos: "v", russian: "забывать" },
+            { unit: 0, english: "frightened", pos: "adj", russian: "испуганный, напуганный" },
+            { unit: 0, english: "harbour", pos: "n", russian: "гавань, порт" },
+            { unit: 0, english: "hard-working", pos: "adj", russian: "трудолюбивый" },
+            { unit: 0, english: "hate", pos: "v", russian: "ненавидеть" },
+            { unit: 0, english: "hire", pos: "v", russian: "нанимать, брать напрокат" },
+            { unit: 0, english: "honest", pos: "adj", russian: "честный" },
+            { unit: 0, english: "impatient", pos: "adj", russian: "нетерпеливый" },
+            { unit: 0, english: "inflexible", pos: "adj", russian: "негибкий" },
+            { unit: 0, english: "insensitive", pos: "adj", russian: "нечувствительный, равнодушный" },
+            { unit: 0, english: "kayak", pos: "n", russian: "каяк" },
+            { unit: 0, english: "kayaking", pos: "n", russian: "катание на каяке" },
+            { unit: 0, english: "kind", pos: "adj", russian: "добрый" },
+            { unit: 0, english: "know", pos: "v", russian: "знать" },
+            { unit: 0, english: "like", pos: "v", russian: "нравиться, любить" },
+            { unit: 0, english: "love", pos: "v", russian: "любить" },
+            { unit: 0, english: "loyal", pos: "adj", russian: "верный, преданный" },
+            { unit: 0, english: "market", pos: "n", russian: "рынок" },
+            { unit: 0, english: "mean", pos: "v", russian: "означать, иметь в виду" },
+            { unit: 0, english: "mind", pos: "v", russian: "возражать, заботиться, следить" },
+            { unit: 0, english: "monument", pos: "n", russian: "памятник, монумент" },
+            { unit: 0, english: "mosque", pos: "n", russian: "мечеть" },
+            { unit: 0, english: "mountain biking", pos: "n", russian: "горный велосипед (катание)" },
+            { unit: 0, english: "national park", pos: "n", russian: "национальный парк, заповедник" },
+            { unit: 0, english: "need", pos: "v", russian: "нуждаться, иметь необходимость" },
+            { unit: 0, english: "old town", pos: "n", russian: "старый город" },
+            { unit: 0, english: "opera house", pos: "n", russian: "оперный театр" },
+            { unit: 0, english: "organised", pos: "adj", russian: "организованный" },
+            { unit: 0, english: "outgoing", pos: "adj", russian: "общительный, открытый" },
+            { unit: 0, english: "palace", pos: "n", russian: "дворец" },
+            { unit: 0, english: "patient", pos: "adj", russian: "терпеливый" },
+            { unit: 0, english: "prefer", pos: "v", russian: "предпочитать" },
+            { unit: 0, english: "proud", pos: "adj", russian: "гордый" },
+            { unit: 0, english: "reliable", pos: "adj", russian: "надежный" },
+            { unit: 0, english: "relieved", pos: "adj", russian: "почувствовавший облегчение" },
+            { unit: 0, english: "remember", pos: "v", russian: "помнить, вспоминать" },
+            { unit: 0, english: "restaurant", pos: "n", russian: "ресторан" },
+            { unit: 0, english: "ruins", pos: "n", russian: "руины, развалины" },
+            { unit: 0, english: "sensitive", pos: "adj", russian: "чувствительный" },
+            { unit: 0, english: "shocked", pos: "adj", russian: "шокированный, потрясенный" },
+            { unit: 0, english: "shopping", pos: "n", russian: "покупки, шопинг" },
+            { unit: 0, english: "shopping district", pos: "n", russian: "торговый район" },
+            { unit: 0, english: "shy", pos: "adj", russian: "стеснительный, застенчивый" },
+            { unit: 0, english: "skateboarding", pos: "n", russian: "катание на скейтборде" },
+            { unit: 0, english: "souvenir", pos: "n", russian: "сувенир" },
+            { unit: 0, english: "square", pos: "n", russian: "площадь" },
+            { unit: 0, english: "statue", pos: "n", russian: "статуя" },
+            { unit: 0, english: "sunbathe", pos: "v", russian: "загорать" },
+            { unit: 0, english: "suspicious", pos: "adj", russian: "подозрительный" },
+            { unit: 0, english: "swimming", pos: "n", russian: "плавание" },
+            { unit: 0, english: "table tennis", pos: "n", russian: "настольный теннис" },
+            { unit: 0, english: "terrified", pos: "adj", russian: "в ужасе, испуганный" },
+            { unit: 0, english: "theatre", pos: "n", russian: "театр" },
+            { unit: 0, english: "theme park", pos: "n", russian: "тематический парк, парк развлечений" },
+            { unit: 0, english: "tower", pos: "n", russian: "башня" },
+            { unit: 0, english: "understand", pos: "v", russian: "понимать" },
+            { unit: 0, english: "unkind", pos: "adj", russian: "недобрый, злой" },
+            { unit: 0, english: "unreliable", pos: "adj", russian: "ненадежный" },
+            { unit: 0, english: "upset", pos: "adj", russian: "расстроенный, огорченный" },
+            { unit: 0, english: "video games", pos: "n", russian: "видеоигры" },
+            { unit: 0, english: "visit", pos: "v", russian: "навещать, посещать" },
+            { unit: 0, english: "walk", pos: "n", russian: "прогулка, ходьба" },
+            { unit: 0, english: "want", pos: "v", russian: "хотеть" },
+            { unit: 0, english: "wildlife park", pos: "n", russian: "парк дикой природы, зоопарк" },
+            
+            { unit: 1, english: "accusing", pos: "adj", russian: "обвиняющий" },
+            { unit: 1, english: "adolescence", pos: "n", russian: "подростковый возраст" },
+            { unit: 1, english: "adolescent", pos: "adj", russian: "подростковый" },
+            { unit: 1, english: "adult", pos: "n", russian: "взрослый" },
+            { unit: 1, english: "aggressive", pos: "adj", russian: "агрессивный" },
+            { unit: 1, english: "arrogant", pos: "adj", russian: "высокомерный" },
+            { unit: 1, english: "be born", pos: "v", russian: "родиться" },
+            { unit: 1, english: "be brought up", pos: "v", russian: "быть воспитанным" },
+            { unit: 1, english: "bitter", pos: "adj", russian: "горький, озлобленный" },
+            { unit: 1, english: "calm", pos: "adj", russian: "спокойный" },
+            { unit: 1, english: "career", pos: "n", russian: "карьера" },
+            { unit: 1, english: "catch up with", pos: "phr v", russian: "догнать (кого-то), наверстать (упущенное)" },
+            { unit: 1, english: "centenarian", pos: "n", russian: "столетний человек, долгожитель" },
+            { unit: 1, english: "complimentary", pos: "adj", russian: "хвалебный, лестный" },
+            { unit: 1, english: "concern", pos: "n", russian: "забота, беспокойство" },
+            { unit: 1, english: "concerned", pos: "adj", russian: "обеспокоенный, озабоченный" },
+            { unit: 1, english: "critical", pos: "adj", russian: "критический, критичный" },
+            { unit: 1, english: "criticism", pos: "n", russian: "критика" },
+            { unit: 1, english: "dependence", pos: "n", russian: "зависимость" },
+            { unit: 1, english: "dependant", pos: "adj", russian: "зависимый (человек)" },
+            { unit: 1, english: "distrust", pos: "n", russian: "недоверие" },
+            { unit: 1, english: "distrustful", pos: "adj", russian: "недоверчивый" },
+            { unit: 1, english: "divorced", pos: "adj", russian: "разведенный" },
+            { unit: 1, english: "drive", pos: "v", russian: "водить (машину)" },
+            { unit: 1, english: "elderly", pos: "adj", russian: "пожилой" },
+            { unit: 1, english: "emigrate", pos: "v", russian: "эмигрировать" },
+            { unit: 1, english: "emotion", pos: "n", russian: "эмоция, чувство" },
+            { unit: 1, english: "emotional", pos: "adj", russian: "эмоциональный" },
+            { unit: 1, english: "engaged", pos: "adj", russian: "помолвленный, занятый" },
+            { unit: 1, english: "enthusiastic", pos: "adj", russian: "восторженный, полный энтузиазма" },
+            { unit: 1, english: "fall in love", pos: "phr v", russian: "влюбиться" },
+            { unit: 1, english: "family", pos: "n", russian: "семья" },
+            { unit: 1, english: "fit in with", pos: "phr v", russian: "вписываться, подходить" },
+            { unit: 1, english: "free", pos: "adj", russian: "свободный" },
+            { unit: 1, english: "freedom", pos: "n", russian: "свобода" },
+            { unit: 1, english: "get away", pos: "phr v", russian: "сбежать, уехать" },
+            { unit: 1, english: "get away with", pos: "phr v", russian: "избежать наказания, выйти сухим из воды" },
+            { unit: 1, english: "get on with", pos: "phr v", russian: "ладить с кем-то" },
+            { unit: 1, english: "go up", pos: "phr v", russian: "подниматься, расти" },
+            { unit: 1, english: "get up to", pos: "phr v", russian: "задумывать, доводить до" },
+            { unit: 1, english: "go back", pos: "phr v", russian: "возвращаться" },
+            { unit: 1, english: "go back on", pos: "phr v", russian: "нарушать (обещание)" },
+            { unit: 1, english: "go in", pos: "phr v", russian: "входить" },
+            { unit: 1, english: "go in for", pos: "phr v", russian: "заниматься (чем-то), увлекаться" },
+            { unit: 1, english: "go through with", pos: "phr v", russian: "доводить до конца" },
+            { unit: 1, english: "grandparent", pos: "n", russian: "бабушка или дедушка" },
+            { unit: 1, english: "grateful", pos: "adj", russian: "благодарный" },
+            { unit: 1, english: "grow up", pos: "phr v", russian: "расти, взрослеть" },
+            { unit: 1, english: "ideal", pos: "adj", russian: "идеальный" },
+            { unit: 1, english: "impatience", pos: "n", russian: "нетерпение" },
+            { unit: 1, english: "in your teens", pos: "adj", russian: "в подростковом возрасте (13-19 лет)" },
+            { unit: 1, english: "in your twenties", pos: "adj", russian: "в возрасте от двадцати до тридцати лет" },
+            { unit: 1, english: "infant", pos: "n", russian: "младенец" },
+            { unit: 1, english: "inherit", pos: "v", russian: "наследовать, унаследовать" },
+            { unit: 1, english: "irritated", pos: "adj", russian: "раздраженный" },
+            { unit: 1, english: "irritation", pos: "n", russian: "раздражение" },
+            { unit: 1, english: "job", pos: "n", russian: "работа, должность" },
+            { unit: 1, english: "live up to", pos: "phr v", russian: "оправдывать (ожидания), быть достойным" },
+            { unit: 1, english: "look up", pos: "phr v", russian: "искать (в словаре), смотреть" },
+            { unit: 1, english: "look up to", pos: "phr v", russian: "восхищаться, уважать" },
+            { unit: 1, english: "make up", pos: "phr v", russian: "мириться, выдумывать, наносить макияж" },
+            { unit: 1, english: "make up for", pos: "phr v", russian: "компенсировать" },
+            { unit: 1, english: "married", pos: "adj", russian: "женатый, замужняя" },
+            { unit: 1, english: "middle-aged", pos: "adj", russian: "среднего возраста" },
+            { unit: 1, english: "miserable", pos: "adj", russian: "несчастный, жалкий" },
+            { unit: 1, english: "nostalgic", pos: "adj", russian: "ностальгический" },
+            { unit: 1, english: "optimistic", pos: "adj", russian: "оптимистичный" },
+            { unit: 1, english: "pass away", pos: "v", russian: "умереть, скончаться" },
+            { unit: 1, english: "pessimistic", pos: "adj", russian: "пессимистичный" },
+            { unit: 1, english: "privacy", pos: "n", russian: "частная жизнь, уединение" },
+            { unit: 1, english: "private", pos: "adj", russian: "частный, личный" },
+            { unit: 1, english: "put up with", pos: "phr v", russian: "мириться с (кем-то/чем-то), терпеть" },
+            { unit: 1, english: "retire", pos: "v", russian: "уходить на пенсию" },
+            { unit: 1, english: "run out of", pos: "phr v", russian: "исчерпать, закончиться (о запасах)" },
+            { unit: 1, english: "safe", pos: "adj", russian: "безопасный, в безопасности" },
+            { unit: 1, english: "safety", pos: "n", russian: "безопасность" },
+            { unit: 1, english: "sarcastic", pos: "adj", russian: "саркастический" },
+            { unit: 1, english: "settle down", pos: "v", russian: "остепениться, обосноваться" },
+            { unit: 1, english: "sign up for", pos: "phr v", russian: "записаться на, зарегистрироваться" },
+            { unit: 1, english: "split up", pos: "phr v", russian: "расстаться, разделиться" },
+            { unit: 1, english: "sympathetic", pos: "adj", russian: "сочувствующий" },
+            { unit: 1, english: "toddler", pos: "n", russian: "малыш (ребенок, начинающий ходить)" },
+            { unit: 1, english: "university", pos: "n", russian: "университет" },
+            { unit: 1, english: "urgent", pos: "adj", russian: "срочный, неотложный" },
+            { unit: 1, english: "walk out on", pos: "phr v", russian: "бросить, уйти от (кого-то)" },
+            
+            { unit: 2, english: "25-metre", pos: "adj", russian: "25-метровый" },
+            { unit: 2, english: "300-seat", pos: "adj", russian: "на 300 мест, 300-местный" },
+            { unit: 2, english: "across", pos: "prep", russian: "через, поперек" },
+            { unit: 2, english: "air-conditioned", pos: "adj", russian: "с кондиционером, кондиционированный" },
+            { unit: 2, english: "all along", pos: "prep", russian: "по всей длине, всё это время" },
+            { unit: 2, english: "all over", pos: "prep", russian: "по всей поверхности, повсюду" },
+            { unit: 2, english: "all-weather", pos: "adj", russian: "всепогодный" },
+            { unit: 2, english: "art club", pos: "n", russian: "художественный кружок/клуб" },
+            { unit: 2, english: "astronomy club", pos: "n", russian: "астрономический кружок/клуб" },
+            { unit: 2, english: "athletics track", pos: "n", russian: "беговая дорожка, легкоатлетический трек" },
+            { unit: 2, english: "bake", pos: "v", russian: "печь, выпекать" },
+            { unit: 2, english: "baking club", pos: "n", russian: "клуб выпечки" },
+            { unit: 2, english: "ballroom dancing", pos: "n", russian: "бальные танцы" },
+            { unit: 2, english: "ballroom dancing club", pos: "n", russian: "клуб бальных танцев" },
+            { unit: 2, english: "basketball court", pos: "n", russian: "баскетбольная площадка" },
+            { unit: 2, english: "below", pos: "prep", russian: "ниже, под" },
+            { unit: 2, english: "beside", pos: "prep", russian: "рядом, возле" },
+            { unit: 2, english: "BMXing", pos: "n", russian: "BMX (езда на велосипеде)" },
+            { unit: 2, english: "bowling", pos: "n", russian: "боулинг" },
+            { unit: 2, english: "bowling alley", pos: "n", russian: "дорожка для боулинга, боулинг-клуб" },
+            { unit: 2, english: "boxing ring", pos: "n", russian: "боксерский ринг" },
+            { unit: 2, english: "brightly lit", pos: "adj", russian: "ярко освещенный" },
+            { unit: 2, english: "by", pos: "prep", russian: "около, у, к (о времени)" },
+            { unit: 2, english: "camping", pos: "n", russian: "кемпинг, поход (с палатками)" },
+            { unit: 2, english: "chess", pos: "n", russian: "шахматы" },
+            { unit: 2, english: "climbing wall", pos: "n", russian: "стена для скалолазания" },
+            { unit: 2, english: "collect", pos: "v", russian: "собирать, коллекционировать" },
+            { unit: 2, english: "computer club", pos: "n", russian: "компьютерный клуб" },
+            { unit: 2, english: "dance studio", pos: "n", russian: "танцевальная студия" },
+            { unit: 2, english: "debating society", pos: "n", russian: "дискуссионный клуб" },
+            { unit: 2, english: "drama", pos: "n", russian: "драма, театральное искусство" },
+            { unit: 2, english: "drama society", pos: "n", russian: "театральный кружок/общество" },
+            { unit: 2, english: "draw", pos: "v", russian: "рисовать, чертить" },
+            { unit: 2, english: "eighteen-hole", pos: "adj", russian: "с восемнадцатью лунками (о поле для гольфа)" },
+            { unit: 2, english: "eight-lane", pos: "adj", russian: "восьмиполосный" },
+            { unit: 2, english: "film club", pos: "n", russian: "киноклуб" },
+            { unit: 2, english: "fitness club", pos: "n", russian: "фитнес-клуб" },
+            { unit: 2, english: "football pitch", pos: "n", russian: "футбольное поле" },
+            { unit: 2, english: "full-sized", pos: "adj", russian: "полноразмерный" },
+            { unit: 2, english: "golf course", pos: "n", russian: "поле для гольфа" },
+            { unit: 2, english: "gymnastics", pos: "n", russian: "гимнастика" },
+            { unit: 2, english: "handball club", pos: "n", russian: "гандбольный клуб" },
+            { unit: 2, english: "hang out", pos: "v", russian: "проводить время, тусоваться" },
+            { unit: 2, english: "high-speed", pos: "adj", russian: "высокоскоростной, скоростной" },
+            { unit: 2, english: "horse riding", pos: "n", russian: "верховая езда" },
+            { unit: 2, english: "ice hockey", pos: "n", russian: "хоккей на льду" },
+            { unit: 2, english: "ice rink", pos: "n", russian: "ледовый каток" },
+            { unit: 2, english: "ice skating", pos: "n", russian: "катание на коньках" },
+            { unit: 2, english: "martial arts", pos: "n", russian: "боевые искусства" },
+            { unit: 2, english: "musical instrument", pos: "n", russian: "музыкальный инструмент" },
+            { unit: 2, english: "open-air", pos: "adj", russian: "под открытым небом, на открытом воздухе" },
+            { unit: 2, english: "photography club", pos: "n", russian: "фотоклуб" },
+            { unit: 2, english: "pie", pos: "n", russian: "пирог" },
+            { unit: 2, english: "pudding", pos: "n", russian: "пудинг" },
+            { unit: 2, english: "rollerblading", pos: "n", russian: "катание на роликах" },
+            { unit: 2, english: "running", pos: "n", russian: "бег" },
+            { unit: 2, english: "salad", pos: "n", russian: "салат" },
+            { unit: 2, english: "sandwich", pos: "n", russian: "сэндвич, бутерброд" },
+            { unit: 2, english: "school choir", pos: "n", russian: "школьный хор" },
+            { unit: 2, english: "school orchestra", pos: "n", russian: "школьный оркестр" },
+            { unit: 2, english: "science club", pos: "n", russian: "научный клуб" },
+            { unit: 2, english: "social media", pos: "n", russian: "социальные сети" },
+            { unit: 2, english: "solar-heated", pos: "adj", russian: "подогреваемый солнечной энергией" },
+            { unit: 2, english: "soundproof", pos: "adj", russian: "звуконепроницаемый" },
+            { unit: 2, english: "soup", pos: "n", russian: "суп" },
+            { unit: 2, english: "state-of-the-art", pos: "adj", russian: "ультрасовременный, передовой" },
+            { unit: 2, english: "stew", pos: "n", russian: "рагу, тушеное мясо" },
+            { unit: 2, english: "stir-fry", pos: "n", russian: "жаркое (быстро обжаренное)" },
+            { unit: 2, english: "swimming pool", pos: "n", russian: "плавательный бассейн" },
+            { unit: 2, english: "tennis court", pos: "n", russian: "теннисный корт" },
+            { unit: 2, english: "test", pos: "v", russian: "проверять, тестировать" },
+            { unit: 2, english: "video blog", pos: "v", russian: "вести видеоблог" },
+            { unit: 2, english: "volleyball", pos: "n", russian: "волейбол" },
+            { unit: 2, english: "weights", pos: "n", russian: "веса, тяжести, гантели" },
+            { unit: 2, english: "weights room", pos: "n", russian: "тренажерный зал (для поднятия тяжестей)" },
+            { unit: 2, english: "well-equipped", pos: "adj", russian: "хорошо оборудованный" },
+            
+            { unit: 3, english: "afraid", pos: "adj", russian: "испуганный, боящийся" },
+            { unit: 3, english: "anger", pos: "n", russian: "гнев, злость" },
+            { unit: 3, english: "angry", pos: "adj", russian: "злой, сердитый" },
+            { unit: 3, english: "ankle", pos: "n", russian: "лодыжка, щиколотка" },
+            { unit: 3, english: "antibiotics", pos: "n", russian: "антибиотики" },
+            { unit: 3, english: "anxiety", pos: "n", russian: "тревога, беспокойство" },
+            { unit: 3, english: "bandage", pos: "n", russian: "бинт, повязка" },
+            { unit: 3, english: "bang your head", pos: "v", russian: "удариться головой" },
+            { unit: 3, english: "blood", pos: "n", russian: "кровь" },
+            { unit: 3, english: "bottom", pos: "n", russian: "низ, дно; ягодицы" },
+            { unit: 3, english: "brain", pos: "n", russian: "мозг" },
+            { unit: 3, english: "break a bone", pos: "v", russian: "сломать кость" },
+            { unit: 3, english: "bruise yourself (badly)", pos: "v", russian: "сильно ушибиться, поставить себе синяк" },
+            { unit: 3, english: "burn yourself", pos: "v", russian: "обжечься" },
+            { unit: 3, english: "calf", pos: "n", russian: "икра (ноги)" },
+            { unit: 3, english: "cheek", pos: "n", russian: "щека" },
+            { unit: 3, english: "chin", pos: "n", russian: "подбородок" },
+            { unit: 3, english: "cream", pos: "n", russian: "крем" },
+            { unit: 3, english: "cut yourself (badly)", pos: "v", russian: "сильно порезаться" },
+            { unit: 3, english: "depressed", pos: "adj", russian: "подавленный, в депрессии" },
+            { unit: 3, english: "disgusted", pos: "adj", russian: "испытывающий отвращение" },
+            { unit: 3, english: "dressing", pos: "n", russian: "повязка, перевязочный материал; заправка (для салата)" },
+            { unit: 3, english: "elbow", pos: "n", russian: "локоть" },
+            { unit: 3, english: "envy", pos: "n", russian: "зависть, завидовать" },
+            { unit: 3, english: "exercise", pos: "v", russian: "тренироваться, делать упражнения" },
+            { unit: 3, english: "eyebrow", pos: "n", russian: "бровь" },
+            { unit: 3, english: "eyelid", pos: "n", russian: "веко" },
+            { unit: 3, english: "forehead", pos: "n", russian: "лоб" },
+            { unit: 3, english: "happiness", pos: "n", russian: "счастье" },
+            { unit: 3, english: "happy", pos: "adj", russian: "счастливый" },
+            { unit: 3, english: "hard", pos: "adv", russian: "усердно, сильно" },
+            { unit: 3, english: "hard", pos: "adj", russian: "твердый, тяжелый" },
+            { unit: 3, english: "have a (bad) nosebleed", pos: "v", russian: "иметь (сильное) носовое кровотечение" },
+            { unit: 3, english: "have a black eye", pos: "v", russian: "иметь синяк под глазом" },
+            { unit: 3, english: "heart", pos: "n", russian: "сердце" },
+            { unit: 3, english: "heel", pos: "n", russian: "пятка (стопы)" },
+            { unit: 3, english: "hip", pos: "n", russian: "бедро" },
+            { unit: 3, english: "intestine", pos: "n", russian: "кишечник" },
+            { unit: 3, english: "jaw", pos: "n", russian: "челюсть" },
+            { unit: 3, english: "kidney", pos: "n", russian: "почка" },
+            { unit: 3, english: "level", pos: "v", russian: "выравнивать, сравнивать" },
+            { unit: 3, english: "level", pos: "n", russian: "уровень" },
+            { unit: 3, english: "light", pos: "adj", russian: "легкий, светлый" },
+            { unit: 3, english: "light", pos: "n", russian: "свет" },
+            { unit: 3, english: "lip", pos: "n", russian: "губа" },
+            { unit: 3, english: "lung", pos: "n", russian: "легкое" },
+            { unit: 3, english: "medicine", pos: "n", russian: "лекарство, медицина" },
+            { unit: 3, english: "muscle", pos: "n", russian: "мышца" },
+            { unit: 3, english: "nail", pos: "n", russian: "ноготь; гвоздь" },
+            { unit: 3, english: "painkillers", pos: "n", russian: "обезболивающие" },
+            { unit: 3, english: "pride", pos: "n", russian: "гордость" },
+            { unit: 3, english: "record", pos: "v", russian: "записывать, регистрировать" },
+            { unit: 3, english: "record", pos: "n", russian: "запись, рекорд" },
+            { unit: 3, english: "rest", pos: "n", russian: "отдых, покой" },
+            { unit: 3, english: "rest", pos: "v", russian: "отдыхать" },
+            { unit: 3, english: "rib", pos: "n", russian: "ребро" },
+            { unit: 3, english: "sad", pos: "adj", russian: "грустный, печальный" },
+            { unit: 3, english: "sadness", pos: "n", russian: "грусть, печаль" },
+            { unit: 3, english: "scalp", pos: "n", russian: "скальп, кожа головы" },
+            { unit: 3, english: "shame", pos: "n", russian: "стыд, позор" },
+            { unit: 3, english: "shin", pos: "n", russian: "голень" },
+            { unit: 3, english: "shoulder", pos: "n", russian: "плечо" },
+            { unit: 3, english: "show", pos: "v", russian: "показывать, демонстрировать" },
+            { unit: 3, english: "show", pos: "n", russian: "шоу, показ" },
+            { unit: 3, english: "skin", pos: "n", russian: "кожа" },
+            { unit: 3, english: "skull", pos: "n", russian: "череп" },
+            { unit: 3, english: "spine", pos: "n", russian: "позвоночник, хребет" },
+            { unit: 3, english: "sprain your wrist", pos: "v", russian: "растянуть запястье" },
+            { unit: 3, english: "stomach", pos: "n", russian: "желудок, живот" },
+            { unit: 3, english: "surprise", pos: "n", russian: "сюрприз, удивление" },
+            { unit: 3, english: "surprised", pos: "adj", russian: "удивленный" },
+            { unit: 3, english: "thigh", pos: "n", russian: "бедро" },
+            { unit: 3, english: "throat", pos: "n", russian: "горло" },
+            { unit: 3, english: "thumb", pos: "n", russian: "большой палец" },
+            { unit: 3, english: "toe", pos: "n", russian: "палец ноги" },
+            { unit: 3, english: "twist your ankle", pos: "v", russian: "подвернуть лодыжку" },
+            { unit: 3, english: "waist", pos: "n", russian: "талия, пояс" },
+            { unit: 3, english: "work", pos: "n", russian: "работа" },
+            { unit: 3, english: "work", pos: "v", russian: "работать" },
+            { unit: 3, english: "wrist", pos: "n", russian: "запястье" },
+            { unit: 3, english: "X-ray", pos: "n", russian: "рентген, рентгеновский снимок" },
+            
+            { unit: 4, english: "armchair", pos: "n", russian: "кресло" },
+            { unit: 4, english: "attic", pos: "n", russian: "чердак, мансарда" },
+            { unit: 4, english: "balcony", pos: "n", russian: "балкон" },
+            { unit: 4, english: "basement", pos: "n", russian: "подвал, цокольный этаж" },
+            { unit: 4, english: "beautifully restored", pos: "adj", russian: "прекрасно отреставрированный" },
+            { unit: 4, english: "blinds", pos: "n", russian: "жалюзи" },
+            { unit: 4, english: "bookcase", pos: "n", russian: "книжный шкаф" },
+            { unit: 4, english: "bungalow", pos: "n", russian: "бунгало (одноэтажный дом)" },
+            { unit: 4, english: "carpet", pos: "n", russian: "ковер" },
+            { unit: 4, english: "cellar", pos: "n", russian: "погреб" },
+            { unit: 4, english: "charming", pos: "adj", russian: "очаровательный, прелестный" },
+            { unit: 4, english: "chest of drawers", pos: "n", russian: "комод" },
+            { unit: 4, english: "coffee table", pos: "n", russian: "кофейный столик" },
+            { unit: 4, english: "conservatory", pos: "n", russian: "зимний сад, оранжерея" },
+            { unit: 4, english: "contemporary", pos: "adj", russian: "современный" },
+            { unit: 4, english: "conveniently located", pos: "adj", russian: "удобно расположенный" },
+            { unit: 4, english: "cosy", pos: "adj", russian: "уютный, комфортный" },
+            { unit: 4, english: "cramped", pos: "adj", russian: "тесный, стесненный" },
+            { unit: 4, english: "cupboard", pos: "n", russian: "шкаф, буфет" },
+            { unit: 4, english: "curtains", pos: "n", russian: "занавески, шторы" },
+            { unit: 4, english: "cushion", pos: "n", russian: "диванная подушка" },
+            { unit: 4, english: "desk", pos: "n", russian: "письменный стол" },
+            { unit: 4, english: "detached house", pos: "n", russian: "отдельно стоящий дом" },
+            { unit: 4, english: "dilapidated", pos: "adj", russian: "полуразрушенный, ветхий" },
+            { unit: 4, english: "dining table", pos: "n", russian: "обеденный стол" },
+            { unit: 4, english: "drive", pos: "n", russian: "подъездная дорожка" },
+            { unit: 4, english: "extension", pos: "n", russian: "пристройка, расширение" },
+            { unit: 4, english: "farmhouse", pos: "n", russian: "фермерский дом" },
+            { unit: 4, english: "fence", pos: "n", russian: "забор, ограда" },
+            { unit: 4, english: "fireplace", pos: "n", russian: "камин" },
+            { unit: 4, english: "flat", pos: "n", russian: "квартира" },
+            { unit: 4, english: "flower bed", pos: "n", russian: "цветочная клумба" },
+            { unit: 4, english: "front door", pos: "n", russian: "входная дверь" },
+            { unit: 4, english: "garage", pos: "n", russian: "гараж" },
+            { unit: 4, english: "gate", pos: "n", russian: "ворота, калитка" },
+            { unit: 4, english: "hall", pos: "n", russian: "прихожая, холл" },
+            { unit: 4, english: "hedge", pos: "n", russian: "живая изгородь" },
+            { unit: 4, english: "house plant", pos: "n", russian: "комнатное растение" },
+            { unit: 4, english: "houseboat", pos: "n", russian: "дом на воде, плавучий дом" },
+            { unit: 4, english: "housing estate", pos: "n", russian: "жилой комплекс, микрорайон" },
+            { unit: 4, english: "lamp", pos: "n", russian: "лампа, светильник" },
+            { unit: 4, english: "landing", pos: "n", russian: "лестничная площадка" },
+            { unit: 4, english: "lawn", pos: "n", russian: "газон" },
+            { unit: 4, english: "lively area", pos: "n", russian: "оживленный район" },
+            { unit: 4, english: "mansion", pos: "n", russian: "особняк, поместье" },
+            { unit: 4, english: "microwave", pos: "n", russian: "микроволновая печь" },
+            { unit: 4, english: "mirror", pos: "n", russian: "зеркало" },
+            { unit: 4, english: "mobile home", pos: "n", russian: "передвижной дом, трейлер" },
+            { unit: 4, english: "path", pos: "n", russian: "тропинка, дорожка" },
+            { unit: 4, english: "picture", pos: "n", russian: "картина, фотография" },
+            { unit: 4, english: "pond", pos: "n", russian: "пруд" },
+            { unit: 4, english: "popular area", pos: "n", russian: "популярный район" },
+            { unit: 4, english: "porch", pos: "n", russian: "крыльцо, веранда" },
+            { unit: 4, english: "rainwater", pos: "n", russian: "дождевая вода" },
+            { unit: 4, english: "rubbish dump", pos: "n", russian: "свалка мусора" },
+            { unit: 4, english: "rug", pos: "n", russian: "коврик, небольшой ковер" },
+            { unit: 4, english: "semi-detached house", pos: "n", russian: "дом на две семьи (с общей стеной)" },
+            { unit: 4, english: "shipping container", pos: "n", russian: "грузовой контейнер" },
+            { unit: 4, english: "shutters", pos: "n", russian: "ставни, жалюзи" },
+            { unit: 4, english: "skyscraper", pos: "n", russian: "небоскреб" },
+            { unit: 4, english: "sliding doors", pos: "n", russian: "раздвижные двери" },
+            { unit: 4, english: "sofa", pos: "n", russian: "диван" },
+            { unit: 4, english: "sofa bed", pos: "n", russian: "диван-кровать" },
+            { unit: 4, english: "solar panels", pos: "n", russian: "солнечные панели" },
+            { unit: 4, english: "spacious", pos: "adj", russian: "просторный" },
+            { unit: 4, english: "stairs", pos: "n", russian: "лестница" },
+            { unit: 4, english: "studio flat", pos: "n", russian: "квартира-студия" },
+            { unit: 4, english: "substantial", pos: "adj", russian: "значительный, существенный" },
+            { unit: 4, english: "terraced house", pos: "n", russian: "рядный дом (в ряду одинаковых домов)" },
+            { unit: 4, english: "thatched cottage", pos: "n", russian: "соломенная хижина, дом с соломенной крышей" },
+            { unit: 4, english: "tiny", pos: "adj", russian: "крошечный, очень маленький" },
+            { unit: 4, english: "villa", pos: "n", russian: "вилла, загородный дом" },
+            { unit: 4, english: "wardrobe", pos: "n", russian: "шкаф для одежды" },
+            
+            { unit: 5, english: "a few", pos: "det, pron", russian: "несколько (исчисляемые)" },
+            { unit: 5, english: "a little", pos: "det, pron", russian: "немного (неисчисляемые)" },
+            { unit: 5, english: "account", pos: "n", russian: "аккаунт, учетная запись" },
+            { unit: 5, english: "all", pos: "det, pron", russian: "все" },
+            { unit: 5, english: "any", pos: "det, pron", russian: "любой, какой-либо" },
+            { unit: 5, english: "app", pos: "n", russian: "приложение" },
+            { unit: 5, english: "art", pos: "n", russian: "искусство" },
+            { unit: 5, english: "Bluetooth headset", pos: "n", russian: "Bluetooth-гарнитура, беспроводные наушники" },
+            { unit: 5, english: "Bluetooth speaker", pos: "n", russian: "Bluetooth-колонка" },
+            { unit: 5, english: "both", pos: "det, pron", russian: "оба, обе" },
+            { unit: 5, english: "break a code", pos: "v", russian: "взломать код" },
+            { unit: 5, english: "button", pos: "n", russian: "кнопка" },
+            { unit: 5, english: "camcorder", pos: "n", russian: "видеокамера" },
+            { unit: 5, english: "click on", pos: "v", russian: "кликнуть на, нажать" },
+            { unit: 5, english: "come up with an answer", pos: "v", russian: "придумать ответ" },
+            { unit: 5, english: "copy", pos: "v", russian: "копировать" },
+            { unit: 5, english: "create", pos: "v", russian: "создавать" },
+            { unit: 5, english: "delete", pos: "v", russian: "удалять" },
+            { unit: 5, english: "design and technology", pos: "n", russian: "дизайн и технологии" },
+            { unit: 5, english: "digital radio", pos: "n", russian: "цифровое радио" },
+            { unit: 5, english: "double click on", pos: "phr v", russian: "дважды кликнуть на" },
+            { unit: 5, english: "each", pos: "det, pron", russian: "каждый" },
+            { unit: 5, english: "English", pos: "n", russian: "английский (язык)" },
+            { unit: 5, english: "enter", pos: "v", russian: "вводить (данные)" },
+            { unit: 5, english: "enter a competition", pos: "v", russian: "участвовать в соревновании" },
+            { unit: 5, english: "every", pos: "det, pron", russian: "каждый" },
+            { unit: 5, english: "exchange messages", pos: "v", russian: "обмениваться сообщениями" },
+            { unit: 5, english: "few", pos: "det, pron", russian: "мало (исчисляемые)" },
+            { unit: 5, english: "file", pos: "n", russian: "файл" },
+            { unit: 5, english: "folder", pos: "n", russian: "папка" },
+            { unit: 5, english: "follow", pos: "v", russian: "следовать, подписываться (в соцсетях)" },
+            { unit: 5, english: "forward", pos: "v", russian: "пересылать" },
+            { unit: 5, english: "games console", pos: "n", russian: "игровая приставка, консоль" },
+            { unit: 5, english: "geography", pos: "n", russian: "география" },
+            { unit: 5, english: "have a conversation", pos: "v", russian: "разговаривать, вести беседу" },
+            { unit: 5, english: "history", pos: "n", russian: "история" },
+            { unit: 5, english: "I.C.T. (computing)", pos: "n", russian: "ИКТ (информационно-коммуникационные технологии)" },
+            { unit: 5, english: "install", pos: "v", russian: "устанавливать" },
+            { unit: 5, english: "link", pos: "n", russian: "ссылка" },
+            { unit: 5, english: "little", pos: "det, pron", russian: "мало (неисчисляемые)" },
+            { unit: 5, english: "log on", pos: "v", russian: "входить в систему, авторизоваться" },
+            { unit: 5, english: "many", pos: "det, pron", russian: "много (исчисляемые)" },
+            { unit: 5, english: "maths", pos: "n", russian: "математика" },
+            { unit: 5, english: "memory stick", pos: "n", russian: "флешка, USB-накопитель" },
+            { unit: 5, english: "MP3 player", pos: "n", russian: "MP3-плеер" },
+            { unit: 5, english: "music", pos: "n", russian: "музыка" },
+            { unit: 5, english: "no", pos: "det, pron", russian: "нет, никакой" },
+            { unit: 5, english: "page", pos: "n", russian: "страница" },
+            { unit: 5, english: "pass a test", pos: "v", russian: "сдать тест" },
+            { unit: 5, english: "password", pos: "n", russian: "пароль" },
+            { unit: 5, english: "paste", pos: "v", russian: "вставить" },
+            { unit: 5, english: "P.E. (physical education)", pos: "n", russian: "физкультура, физическое воспитание" },
+            { unit: 5, english: "print", pos: "v", russian: "печатать" },
+            { unit: 5, english: "profile", pos: "n", russian: "профиль" },
+            { unit: 5, english: "program", pos: "v", russian: "программировать" },
+            { unit: 5, english: "rate", pos: "v", russian: "оценивать" },
+            { unit: 5, english: "R.E. (religious education)", pos: "n", russian: "религиозное образование" },
+            { unit: 5, english: "recycle bin", pos: "n", russian: "корзина для переработки (мусора)" },
+            { unit: 5, english: "reset", pos: "v", russian: "сбросить, перезагрузить" },
+            { unit: 5, english: "satnav", pos: "n", russian: "навигатор, спутниковая навигация" },
+            { unit: 5, english: "save", pos: "v", russian: "сохранить" },
+            { unit: 5, english: "science", pos: "n", russian: "наука" },
+            { unit: 5, english: "scroll up / down", pos: "phr v", russian: "прокрутить вверх / вниз" },
+            { unit: 5, english: "search", pos: "v", russian: "искать" },
+            { unit: 5, english: "search a website", pos: "v", russian: "искать на веб-сайте" },
+            { unit: 5, english: "set up", pos: "v", russian: "настроить, установить" },
+            { unit: 5, english: "smartphone", pos: "n", russian: "смартфон" },
+            { unit: 5, english: "smartwatch", pos: "n", russian: "умные часы" },
+            { unit: 5, english: "social networking site", pos: "n", russian: "социальная сеть" },
+            { unit: 5, english: "some", pos: "det, pron", russian: "некоторые, немного" },
+            { unit: 5, english: "subscribe", pos: "v", russian: "подписаться" },
+            { unit: 5, english: "tablet", pos: "n", russian: "планшет" },
+            { unit: 5, english: "trash", pos: "n", russian: "мусор" },
+            { unit: 5, english: "update", pos: "v", russian: "обновить, обновление" },
+            { unit: 5, english: "upload", pos: "v", russian: "загрузить (в сеть)" },
+            { unit: 5, english: "username", pos: "n", russian: "имя пользователя, логин" },
+            { unit: 5, english: "video clip", pos: "n", russian: "видеоклип, видеоролик" },
+            { unit: 5, english: "win a prize", pos: "v", russian: "выиграть приз" },
+            { unit: 5, english: "word processor", pos: "n", russian: "текстовый процессор (программа)" }
+        ];
+
+        let filteredData = vocabularyData;
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            if (filteredData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="no-results">Ничего не найдено 😔</td></tr>';
+                document.getElementById('wordCount').textContent = '0';
+                return;
+            }
+
+            filteredData.forEach(item => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td class="unit-col">${item.unit}</td>
+                    <td class="english-col">${item.english}</td>
+                    <td class="pos-col">${item.pos}</td>
+                    <td class="russian-col">${item.russian}</td>
+                `;
+            });
+
+            document.getElementById('wordCount').textContent = filteredData.length;
+        }
+
+        function filterTable() {
+            const selectedUnit = document.getElementById('unitSelect').value;
+            const searchText = document.getElementById('searchBox').value.toLowerCase();
+
+            filteredData = vocabularyData.filter(item => {
+                const unitMatch = selectedUnit === 'all' || item.unit === parseInt(selectedUnit);
+                const searchMatch = searchText === '' || 
+                    item.english.toLowerCase().includes(searchText) ||
+                    item.russian.toLowerCase().includes(searchText);
+                
+                return unitMatch && searchMatch;
+            });
+
+            renderTable();
+        }
+
+        function copyToExcel() {
+            let text = 'Unit\tEnglish\tPart of Speech\tRussian\n';
+            filteredData.forEach(item => {
+                text += `${item.unit}\t${item.english}\t${item.pos}\t${item.russian}\n`;
+            });
+
+            navigator.clipboard.writeText(text).then(() => {
+                alert('✅ Скопировано! Теперь можете вставить (Ctrl+V) в Excel или Google Sheets');
+            }).catch(() => {
+                alert('❌ Ошибка копирования. Попробуйте выделить таблицу вручную.');
+            });
+        }
+
+        function downloadCSV() {
+            let csv = 'Unit,English,Part of Speech,Russian\n';
+            filteredData.forEach(item => {
+                csv += `${item.unit},"${item.english}","${item.pos}","${item.russian}"\n`;
+            });
+
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'vocabulary.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Инициализация при загрузке
+        renderTable();
+    </script>
+</body>
+</html>
